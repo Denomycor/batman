@@ -21,8 +21,20 @@ pub enum TokenKind {
     True,
     Then,
     Int(i32),
+    Add,
     Else,
-    LexError,
+    Id(String),
+    LexError(String),
+}
+
+
+impl TokenKind {
+    pub fn is_valid(&self) -> bool {
+        match self {
+            TokenKind::LexError(_) => false,
+            _ => true,
+        }
+    }
 }
 
 
@@ -34,7 +46,9 @@ impl Display for TokenKind {
             TokenKind::Then => f.write_str("Then"),
             TokenKind::Int(v) => write!(f, "Int({})", v),
             TokenKind::Else => f.write_str("Else"),
-            TokenKind::LexError => f.write_str("Error"),
+            TokenKind::LexError(v) => write!(f, "Error({})", v),
+            TokenKind::Add => f.write_str("Add"),
+            TokenKind::Id(v) => write!(f, "Id({})", v),
         }
     }
 }
@@ -43,5 +57,5 @@ impl Display for TokenKind {
 pub struct Token {
     pub kind: TokenKind,
     pub span: TokenSpan,
-    
 }
+

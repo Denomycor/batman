@@ -1,9 +1,10 @@
 use batman::lexer::lex;
 
+const SRC: &str = include_str!("../examples/if.goth");
 
 
 fn main() {
-    lex("if true then 1 else 2").iter().for_each(|t|{
+    lex(SRC).iter().for_each(|t|{
         print!("{}, ", t.kind);
     });
 }

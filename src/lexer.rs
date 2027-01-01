@@ -1,5 +1,4 @@
 use std::iter::Peekable;
-
 use crate::token::{Token, TokenKind, TokenSpan};
 
 const MIN_SIZE: usize = 30;
@@ -62,6 +61,24 @@ pub fn lex(src: &str) -> Vec<Token> {
 }
 
 
+fn yeild_token(kind: TokenKind, reader: &mut TokenReader, tokens: &mut Vec<Token>) {
+    let token = Token{kind, span: TokenSpan::new(reader.row, reader.col, reader.acc.len())};
+    reader.acc.clear();
+    tokens.push(token);
+}
+
+
+fn get_word_token_kind(word: &str) -> TokenKind {
+    match word {
+        "if" => TokenKind::If,
+        "then" => TokenKind::Then,
+        "else" => TokenKind::Else,
+        "true" => TokenKind::True,
+        _ => TokenKind::Id(String::from(word)),
+    }
+}
+
+
 fn lex_word<T>(reader: &mut TokenReader, tokens: &mut Vec<Token>, cursor: &mut Peekable<T>) 
     where
         T: Iterator<Item = (char, usize, usize)>,
@@ -79,8 +96,16 @@ fn lex_word<T>(reader: &mut TokenReader, tokens: &mut Vec<Token>, cursor: &mut P
         }
     }
 
-    //yield token
-    
+    let kind = get_word_token_kind(&reader.acc);
+    yeild_token(kind, reader, tokens);
+}
+
+
+fn get_symbol_token_kind(symbol: &str) -> TokenKind {
+    match symbol {
+        "+" => TokenKind::Add,
+        _ => TokenKind::LexError(String::from(symbol)),
+    }
 }
 
 
@@ -90,11 +115,34 @@ fn lex_symbol<T>(reader: &mut TokenReader, tokens: &mut Vec<Token>, cursor: &mut
 {
     // Lexer Assumption!, there symbol where its init is not also parseable (ie: +=, +) this avoid
     // orphan error recovery (ei. imagine lexing for the valid tokens 123 456 the sequence 12456)
+    loop {
+        let (c, _, _) = match cursor.peek() {
+            None => break,
+            Some(v) => v,
+        };
+        if c.is_whitespace() {
+            break;
+        }else{
+            reader.acc.push(*c);
+            if get_symbol_token_kind(&reader.acc).is_valid() {
+                cursor.next().expect("Peeked char does not exist");
+            }else{
+                reader.acc.pop();
+                break;
+            }
+        }
+    }
 
-    //symbols can appear without spaces next to other stuff:
-    //if we find a whitespace yield
-    //if the next symbol makes a valid token, continue
-    // else yeild
+    let kind = get_symbol_token_kind(&reader.acc);
+    yeild_token(kind, reader, tokens);
+}
+
+
+fn get_number_token_kind(number: &str) -> TokenKind {
+    match number {
+        w if w.chars().all(|c|c.is_ascii_digit()) => TokenKind::Int(number.parse().expect("Couldn't parse integer")),
+        _ => TokenKind::LexError(String::from(number)),
+    }
 }
 
 
@@ -115,5 +163,7 @@ fn lex_number<T>(reader: &mut TokenReader, tokens: &mut Vec<Token>, cursor: &mut
         }
     }
 
-    //yield token
+    let kind = get_number_token_kind(&reader.acc);
+    yeild_token(kind, reader, tokens);
 }
+
